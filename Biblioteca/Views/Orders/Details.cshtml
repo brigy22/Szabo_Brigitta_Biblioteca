@@ -1,0 +1,36 @@
+@model Biblioteca.Models.Order
+
+@{
+    ViewData["Title"] = "Detalii comandă";
+}
+
+<h1>Detalii comandă</h1>
+
+<hr />
+
+<dl class="row">
+
+    <dt class="col-sm-2">Număr comandă</dt>
+    <dd class="col-sm-10">@Model.OrderID</dd>
+
+    <dt class="col-sm-2">Cititor</dt>
+    <dd class="col-sm-10">@Model.Customer?.Name</dd>
+
+    <dt class="col-sm-2">Carte</dt>
+    <dd class="col-sm-10">@Model.Book?.Title</dd>
+
+    <dt class="col-sm-2">Data comenzii</dt>
+    <dd class="col-sm-10">
+        @Model.OrderDate.ToString("yyyy-MM-dd")
+    </dd>
+
+</dl>
+
+<div class="mt-3">
+
+    <a asp-action="Edit"
+       asp-route-id="@Model.OrderID">Editare</a> |
+
+    <a asp-action="Index">Înapoi la lista comenzilor</a>
+
+</div>
