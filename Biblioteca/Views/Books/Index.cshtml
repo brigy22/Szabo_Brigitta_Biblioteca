@@ -1,4 +1,4 @@
-@model IEnumerable<Biblioteca.Models.BookRow>
+@model IEnumerable<Biblioteca.Models.BookListItem>
 
 @{
     ViewData["Title"] = "Catalogul Bibliotecii";
@@ -10,21 +10,71 @@
     <a asp-action="Create">Adaugă o carte</a>
 </p>
 
+<form asp-action="Index" method="get">
+    <div class="mb-3">
+        <label>Caută după titlu:</label>
+
+        <input type="text"
+               name="searchString"
+               value="@ViewData["CurrentFilter"]" />
+
+        <button type="submit" class="btn btn-primary">
+            Caută
+        </button>
+
+        <a asp-action="Index">Resetează</a>
+    </div>
+</form>
+
 <table class="table">
     <thead>
         <tr>
-            <th>Titlu</th>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewData["TitleSortParm"]"
+                   asp-route-searchString="@ViewData["CurrentFilter"]">
+                    Titlu
+                </a>
+            </th>
+
             <th>Autor</th>
+
+            <th>Gen</th>
+
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewData["PriceSortParm"]"
+                   asp-route-searchString="@ViewData["CurrentFilter"]">
+                    Preț
+                </a>
+            </th>
+
             <th>Număr comenzi</th>
+
+            <th>Acțiuni</th>
         </tr>
     </thead>
+
     <tbody>
         @foreach (var item in Model)
         {
             <tr>
                 <td>@item.Title</td>
                 <td>@item.Author</td>
+                <td>@item.Genre</td>
+                <td>@item.Price.ToString("0.00")</td>
                 <td>@item.Orders</td>
+
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@item.ID">Edit</a> |
+
+                    <a asp-action="Details"
+                       asp-route-id="@item.ID">Details</a> |
+
+                    <a asp-action="Delete"
+                       asp-route-id="@item.ID">Delete</a>
+                </td>
             </tr>
         }
     </tbody>
