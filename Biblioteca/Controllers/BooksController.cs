@@ -17,15 +17,29 @@ public class BooksController : Controller
 
     // GET: Books
     public async Task<IActionResult> Index(
-        string? sortOrder, string? searchString)
+        string? sortOrder,
+        string? currentFilter,
+        string? searchString,
+        int? pageNumber)
     {
         var sw = Stopwatch.StartNew();
+
+        ViewData["CurrentSort"] = sortOrder;
 
         ViewData["TitleSortParm"] =
             sortOrder == "title" ? "title_desc" : "title";
 
         ViewData["PriceSortParm"] =
             sortOrder == "price" ? "price_desc" : "price";
+
+        if (searchString != null)
+        {
+            pageNumber = 1;
+        }
+        else
+        {
+            searchString = currentFilter;
+        }
 
         ViewData["CurrentFilter"] = searchString;
 
@@ -38,30 +52,43 @@ public class BooksController : Controller
 
         books = sortOrder switch
         {
-            "title" => books.OrderBy(b => b.Title),
-            "title_desc" => books.OrderByDescending(b => b.Title),
-            "price" => books.OrderBy(b => b.Price),
-            "price_desc" => books.OrderByDescending(b => b.Price),
+            "title" => books.OrderBy(b => b.Title)
+                            .ThenBy(b => b.ID),
+
+            "title_desc" => books.OrderByDescending(b => b.Title)
+                                 .ThenBy(b => b.ID),
+
+            "price" => books.OrderBy(b => b.Price)
+                            .ThenBy(b => b.ID),
+
+            "price_desc" => books.OrderByDescending(b => b.Price)
+                                 .ThenBy(b => b.ID),
+
             _ => books.OrderByDescending(b => b.Orders.Count())
                       .ThenBy(b => b.ID)
         };
 
-        var rows = await books
-            .Select(b => new BookListItem(
-                b.ID,
-                b.Title,
-                b.Author != null
-                    ? b.Author.FirstName + " " + b.Author.LastName
-                    : "",
-                b.Genre != null ? b.Genre.Name : "",
-                b.Price,
-                b.Orders.Count()
-            ))
-            .ToListAsync();
+        var rows = books.Select(b => new BookListItem(
+            b.ID,
+            b.Title,
+            b.Author != null
+                ? b.Author.FirstName + " " + b.Author.LastName
+                : "",
+            b.Genre != null ? b.Genre.Name : "",
+            b.Price,
+            b.Orders.Count()
+        ));
+
+        int pageSize = 9;
+
+        var result = await PaginatedList<BookListItem>.CreateAsync(
+            rows,
+            Math.Max(1, pageNumber ?? 1),
+            pageSize);
 
         _logger.LogInformation("Index: {Ms} ms", sw.ElapsedMilliseconds);
 
-        return View(rows);
+        return View(result);
     }
 
     // GET: Books/Details/5
