@@ -100,7 +100,12 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
-            .FirstOrDefaultAsync(m => m.ID == id);
+            .AsNoTracking()
+            .Include(b => b.Author)
+            .Include(b => b.Genre)
+            .Include(b => b.Orders)
+                .ThenInclude(o => o.Customer)
+            .FirstOrDefaultAsync(b => b.ID == id);
 
         if (book == null)
         {
