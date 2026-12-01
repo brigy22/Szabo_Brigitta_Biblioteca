@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
@@ -12,13 +11,16 @@ public class AuthorsController : Controller
         _context = context;
     }
 
-    // GET: AUTHORS
-    public async Task<IActionResult> Index()    
+    // GET: Authors
+    public async Task<IActionResult> Index()
     {
-        return View(await _context.Author.ToListAsync());
+        return View(await _context.Author
+            .AsNoTracking()
+            .OrderBy(a => a.LastName)
+            .ToListAsync());
     }
 
-    // GET: AUTHORS/Details/5
+    // GET: Authors/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -27,38 +29,67 @@ public class AuthorsController : Controller
         }
 
         var author = await _context.Author
-            .FirstOrDefaultAsync(m => m.ID == id);
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.ID == id);
+
         if (author == null)
         {
             return NotFound();
         }
 
+        var books = _context.Book
+            .AsNoTracking()
+            .Where(b => b.AuthorID == id);
+
+        ViewData["Books"] = await books
+            .OrderBy(b => b.Title)
+            .Select(b => new BookListItem(
+                b.ID,
+                b.Title,
+                author.FirstName + " " + author.LastName,
+                b.Genre != null ? b.Genre.Name : "",
+                b.Price,
+                b.Orders.Count()
+            ))
+            .ToListAsync();
+
+        ViewData["TotalOrders"] = await books
+            .SumAsync(b => b.Orders.Count());
+
+        // V4 - Indicatori calculati in SQL
+        ViewData["MinYear"] = await books
+            .MinAsync(b => (int?)b.Year);
+
+        ViewData["MaxYear"] = await books
+            .MaxAsync(b => (int?)b.Year);
+
         return View(author);
     }
 
-    // GET: AUTHORS/Create
+    // GET: Authors/Create
     public IActionResult Create()
     {
         return View();
     }
 
-    // POST: AUTHORS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Authors/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("ID,FirstName,LastName,FullName,Books")] Author author)
+    public async Task<IActionResult> Create(
+        [Bind("FirstName,LastName")] Author author)
     {
         if (ModelState.IsValid)
         {
             _context.Add(author);
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         return View(author);
     }
 
-    // GET: AUTHORS/Edit/5
+    // GET: Authors/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -67,49 +98,48 @@ public class AuthorsController : Controller
         }
 
         var author = await _context.Author.FindAsync(id);
+
         if (author == null)
         {
             return NotFound();
         }
+
         return View(author);
     }
 
-    // POST: AUTHORS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Authors/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("ID,FirstName,LastName,FullName,Books")] Author author)
+    public async Task<IActionResult> Edit(
+        int id,
+        [Bind("ID,FirstName,LastName")] Author author)
     {
         if (id != author.ID)
         {
             return NotFound();
         }
 
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid)
         {
-            try
-            {
-                _context.Update(author);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!AuthorExists(author.ID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
+            return View(author);
         }
-        return View(author);
+
+        var existingAuthor = await _context.Author.FindAsync(id);
+
+        if (existingAuthor == null)
+        {
+            return NotFound();
+        }
+
+        existingAuthor.FirstName = author.FirstName;
+        existingAuthor.LastName = author.LastName;
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Index));
     }
 
-    // GET: AUTHORS/Delete/5
+    // GET: Authors/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -118,7 +148,8 @@ public class AuthorsController : Controller
         }
 
         var author = await _context.Author
-            .FirstOrDefaultAsync(m => m.ID == id);
+            .FirstOrDefaultAsync(a => a.ID == id);
+
         if (author == null)
         {
             return NotFound();
@@ -127,23 +158,24 @@ public class AuthorsController : Controller
         return View(author);
     }
 
-    // POST: AUTHORS/Delete/5
+    // POST: Authors/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var author = await _context.Author.FindAsync(id);
+
         if (author != null)
         {
             _context.Author.Remove(author);
+            await _context.SaveChangesAsync();
         }
 
-        await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
     private bool AuthorExists(int? id)
     {
-        return _context.Author.Any(e => e.ID == id);
+        return _context.Author.Any(a => a.ID == id);
     }
 }

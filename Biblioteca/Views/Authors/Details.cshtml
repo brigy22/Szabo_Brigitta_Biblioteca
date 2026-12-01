@@ -2,6 +2,9 @@
 
 @{
     ViewData["Title"] = "Detalii autor";
+
+    var books = ViewData["Books"] as List<Biblioteca.Models.BookListItem>
+        ?? new List<Biblioteca.Models.BookListItem>();
 }
 
 <h1>Detalii autor</h1>
@@ -9,23 +12,83 @@
 <hr />
 
 <dl class="row">
-    <dt class="col-sm-2">Prenume</dt>
-    <dd class="col-sm-10">
-        @Html.DisplayFor(model => model.FirstName)
-    </dd>
 
-    <dt class="col-sm-2">Nume</dt>
-    <dd class="col-sm-10">
-        @Html.DisplayFor(model => model.LastName)
-    </dd>
+    <dt class="col-sm-3">Prenume</dt>
+    <dd class="col-sm-9">@Model.FirstName</dd>
 
-    <dt class="col-sm-2">Nume complet</dt>
-    <dd class="col-sm-10">
-        @Html.DisplayFor(model => model.FullName)
-    </dd>
+    <dt class="col-sm-3">Nume</dt>
+    <dd class="col-sm-9">@Model.LastName</dd>
+
+    <dt class="col-sm-3">Nume complet</dt>
+    <dd class="col-sm-9">@Model.FullName</dd>
+
 </dl>
 
-<div>
-    <a asp-action="Edit" asp-route-id="@Model.ID">Editare</a> |
-    <a asp-action="Index">Înapoi la listă</a>
+<hr />
+
+<h2>Indicatori autor</h2>
+
+<dl class="row">
+
+    <dt class="col-sm-4">Număr total de comenzi</dt>
+    <dd class="col-sm-8">@ViewData["TotalOrders"]</dd>
+
+    <dt class="col-sm-4">Anul celei mai vechi cărți</dt>
+    <dd class="col-sm-8">@(ViewData["MinYear"] ?? "N/A")</dd>
+
+    <dt class="col-sm-4">Anul celei mai recente cărți</dt>
+    <dd class="col-sm-8">@(ViewData["MaxYear"] ?? "N/A")</dd>
+
+</dl>
+
+<hr />
+
+<h2>Cărțile autorului</h2>
+
+@if (books.Any())
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Titlu</th>
+                <th>Gen</th>
+                <th>Preț</th>
+                <th>Număr comenzi</th>
+                <th>Acțiuni</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var book in books)
+            {
+                <tr>
+                    <td>@book.Title</td>
+                    <td>@book.Genre</td>
+                    <td>@book.Price.ToString("0.00")</td>
+                    <td>@book.Orders</td>
+
+                    <td>
+                        <a asp-controller="Books"
+                           asp-action="Details"
+                           asp-route-id="@book.ID">
+                            Detalii carte
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>Acest autor nu are cărți înregistrate.</p>
+}
+
+<div class="mt-3">
+
+    <a asp-action="Edit"
+       asp-route-id="@Model.ID">Editare</a> |
+
+    <a asp-action="Index">Înapoi la lista autorilor</a>
+
 </div>
