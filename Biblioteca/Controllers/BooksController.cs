@@ -1,23 +1,36 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
+using System.Diagnostics;
 
 public class BooksController : Controller
 {
     private readonly LibraryContext _context;
+    private readonly ILogger<BooksController> _logger;
 
-    public BooksController(LibraryContext context)
+    public BooksController(LibraryContext context, ILogger<BooksController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // GET: Books
     public async Task<IActionResult> Index()
     {
-        return View(await _context.Book
-            .Include(b => b.Genre)
-            .ToListAsync());
+        var sw = Stopwatch.StartNew();
+
+        // Varianta D - proiectie Select
+        var rows = await _context.Book
+            .Select(b => new BookRow(
+                b.Title,
+                b.Author!.FirstName + " " + b.Author.LastName,
+                b.Orders.Count
+            ))
+            .ToListAsync();
+
+        _logger.LogInformation("Index: {Ms} ms", sw.ElapsedMilliseconds);
+
+        return View(rows);
     }
 
     // GET: Books/Details/5
@@ -29,7 +42,6 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
-            .Include(b => b.Genre)
             .FirstOrDefaultAsync(m => m.ID == id);
 
         if (book == null)
@@ -43,9 +55,6 @@ public class BooksController : Controller
     // GET: Books/Create
     public IActionResult Create()
     {
-        ViewData["GenreID"] = new SelectList(
-            _context.Genre, "ID", "Name");
-
         return View();
     }
 
@@ -53,7 +62,7 @@ public class BooksController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Title,Author,Price,GenreID")] Book book)
+        [Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
     {
         if (ModelState.IsValid)
         {
@@ -62,9 +71,6 @@ public class BooksController : Controller
 
             return RedirectToAction(nameof(Index));
         }
-
-        ViewData["GenreID"] = new SelectList(
-            _context.Genre, "ID", "Name", book.GenreID);
 
         return View(book);
     }
@@ -84,9 +90,6 @@ public class BooksController : Controller
             return NotFound();
         }
 
-        ViewData["GenreID"] = new SelectList(
-            _context.Genre, "ID", "Name", book.GenreID);
-
         return View(book);
     }
 
@@ -94,7 +97,7 @@ public class BooksController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int? id,
-        [Bind("ID,Title,Author,Price,GenreID")] Book book)
+        [Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
     {
         if (id != book.ID)
         {
@@ -123,9 +126,6 @@ public class BooksController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        ViewData["GenreID"] = new SelectList(
-            _context.Genre, "ID", "Name", book.GenreID);
-
         return View(book);
     }
 
@@ -138,7 +138,6 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
-            .Include(b => b.Genre)
             .FirstOrDefaultAsync(m => m.ID == id);
 
         if (book == null)
