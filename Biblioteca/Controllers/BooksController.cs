@@ -55,6 +55,8 @@ public class BooksController : Controller
     // GET: Books/Create
     public IActionResult Create()
     {
+        LoadLists();
+
         return View();
     }
 
@@ -71,6 +73,8 @@ public class BooksController : Controller
 
             return RedirectToAction(nameof(Index));
         }
+
+        LoadLists(book.AuthorID, book.GenreID);
 
         return View(book);
     }
@@ -99,13 +103,12 @@ public class BooksController : Controller
             GenreID = book.GenreID
         };
 
-        LoadEditLists(vm);
+        LoadLists(vm.AuthorID, vm.GenreID);
 
         return View(vm);
     }
 
     // POST: Books/Edit/5
-    // Protectie impotriva overposting - ViewModel
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
     {
@@ -116,7 +119,8 @@ public class BooksController : Controller
 
         if (!ModelState.IsValid)
         {
-            LoadEditLists(vm);
+            LoadLists(vm.AuthorID, vm.GenreID);
+
             return View(vm);
         }
 
@@ -137,15 +141,20 @@ public class BooksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private void LoadEditLists(BookEditViewModel vm)
+    // Dropdown-uri pentru autori si genuri
+    private void LoadLists(int? authorID = null, int? genreID = null)
     {
         ViewData["AuthorID"] = new SelectList(
-            _context.Author.OrderBy(a => a.LastName),
-            "ID", "LastName", vm.AuthorID);
+            _context.Author.OrderBy(a => a.LastName).ToList(),
+            "ID",
+            "FullName",
+            authorID);
 
         ViewData["GenreID"] = new SelectList(
-            _context.Genre.OrderBy(g => g.Name),
-            "ID", "Name", vm.GenreID);
+            _context.Genre.OrderBy(g => g.Name).ToList(),
+            "ID",
+            "Name",
+            genreID);
     }
 
     // GET: Books/Delete/5
