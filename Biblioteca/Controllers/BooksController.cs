@@ -20,7 +20,8 @@ public class BooksController : Controller
         string? sortOrder,
         string? currentFilter,
         string? searchString,
-        int? pageNumber)
+        int? pageNumber,
+        int? authorID)
     {
         var sw = Stopwatch.StartNew();
 
@@ -45,12 +46,28 @@ public class BooksController : Controller
         }
 
         ViewData["CurrentFilter"] = searchString;
+        ViewData["CurrentAuthor"] = authorID;
+
+        ViewData["AuthorID"] = new SelectList(
+            await _context.Author
+                .AsNoTracking()
+                .OrderBy(a => a.LastName)
+                .ToListAsync(),
+            "ID",
+            "FullName",
+            authorID);
 
         var books = _context.Book.AsNoTracking();
 
         if (!string.IsNullOrEmpty(searchString))
         {
             books = books.Where(b => b.Title.Contains(searchString));
+        }
+
+        // V3 - Filtrare dupa autor
+        if (authorID.HasValue)
+        {
+            books = books.Where(b => b.AuthorID == authorID.Value);
         }
 
         books = sortOrder switch
