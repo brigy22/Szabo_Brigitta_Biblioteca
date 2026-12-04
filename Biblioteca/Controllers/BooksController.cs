@@ -1,3 +1,4 @@
+using Microsoft.Extensions.ML;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,19 @@ using System.Diagnostics;
 
 public class BooksController : Controller
 {
+    public record SuggestGenreRequest(string? Description);
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult SuggestGenre([FromBody] SuggestGenreRequest? request,
+        [FromServices] PredictionEnginePool<BookText, GenrePrediction> pool)
+    {
+        if (string.IsNullOrWhiteSpace(request?.Description))
+            return BadRequest("Descrierea este goală.");
+
+        var result = pool.Predict("GenreClassifier", new BookText { Description = request.Description });
+        return Json(new { genre = result.Genre, confidence = result.Score.Max() });
+    }
+
     private readonly LibraryContext _context;
     private readonly ILogger<BooksController> _logger;
 

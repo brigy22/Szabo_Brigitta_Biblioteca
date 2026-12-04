@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="MLModels/BookRecommender.zip" CopyToOutputDirectory="PreserveNewest"
+    <None Update="MLModels/*.zip" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

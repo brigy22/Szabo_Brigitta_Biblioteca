@@ -37,6 +37,8 @@
                 <label asp-for="Description">Descriere</label>
                 <textarea asp-for="Description" class="form-control"></textarea>
                 <span asp-validation-for="Description" class="text-danger"></span>
+                <button type="button" id="suggest" class="btn btn-outline-secondary btn-sm mt-1">Sugerează genul</button>
+                <span id="suggestion" class="ms-2 text-muted" role="status"></span>
             </div>
 
             <div class="form-group mb-3">
@@ -72,4 +74,36 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        const suggest = document.getElementById("suggest");
+        const suggestion = document.getElementById("suggestion");
+
+        suggest.addEventListener("click", async () => {
+            const description = document.getElementById("Description").value.trim();
+            if (!description) {
+                suggestion.textContent = "Scrieți o descriere.";
+                return;
+            }
+
+            suggest.disabled = true;
+            suggestion.textContent = "Se analizează descrierea…";
+            try {
+                const token = suggest.form.elements.namedItem("__RequestVerificationToken").value;
+                const response = await fetch('@Url.Action("SuggestGenre", "Books")', {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+                    body: JSON.stringify({ description })
+                });
+                if (!response.ok) {
+                    throw new Error();
+                }
+                const result = await response.json();
+                suggestion.textContent = result.genre + " (" + Math.round(result.confidence * 100) + "% încredere)";
+            } catch {
+                suggestion.textContent = "Sugestia nu este disponibilă. Încercați din nou.";
+            } finally {
+                suggest.disabled = false;
+            }
+        });
+    </script>
 }
