@@ -4,7 +4,6 @@ option csharp_namespace = "BibliotecaGrpc";
 
 package biblioteca;
 
-// Serviciul de recomandări al Bibliotecii
 service Recommender {
 
   rpc Recommend (RecommendRequest) returns (RecommendReply);
@@ -18,14 +17,14 @@ service Recommender {
 
 message RecommendRequest {
   int32 reader_id = 1;
-  int32 top = 2;          // 0 (nespecificat) = 5 recomandări
+  int32 top = 2;
 }
 
 message BookScore {
   int32 book_id = 1;
   string title = 2;
   float score = 3;
-  bool fallback = 4;      // true (cold start)
+  bool fallback = 4;
   string label = 5;
 }
 

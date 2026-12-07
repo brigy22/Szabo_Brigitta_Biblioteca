@@ -1,10 +1,7 @@
-// Client consola pentru serviciul gRPC al Bibliotecii
 using BibliotecaGrpc;
 using Grpc.Core;
 using Grpc.Net.Client;
 
-// Adresa HTTPS a aplicatiei Biblioteca (Properties/launchSettings.json, profilul https).
-// gRPC are nevoie de HTTP/2: folositi adresa https, nu pe cea http.
 const string Address = "https://localhost:7293";
 const int TestReaderId = 900;
 
