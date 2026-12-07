@@ -19,6 +19,8 @@ builder.Services.AddDbContext<LibraryContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddGrpc();
+builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<RecommenderTrainer>();
 builder.Services.AddPredictionEnginePool<BookText, GenrePrediction>()
     .FromFile(modelName: "GenreClassifier",
@@ -60,6 +62,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapControllers();
+app.MapGrpcService<RecommenderGrpcService>();
 app.MapLibraryApi();
 app.MapGet("/api/v2/readers/{id:int}/recommendations", ReaderRecommendations.GetAsync)
     .WithTags("Recomandări");
