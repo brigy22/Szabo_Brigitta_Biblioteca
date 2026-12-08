@@ -35,6 +35,10 @@ builder.Services.AddChatClient(_ => new OllamaApiClient(
     new Uri(builder.Configuration["Ollama:Url"] ?? "http://localhost:11434"),
     builder.Configuration["Ollama:Model"] ?? "llama3.2"));
 
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -62,6 +66,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapControllers();
+app.MapMcp("/mcp");
 app.MapGrpcService<RecommenderGrpcService>();
 app.MapLibraryApi();
 app.MapGet("/api/v2/readers/{id:int}/recommendations", ReaderRecommendations.GetAsync)
