@@ -35,6 +35,11 @@ builder.Services.AddChatClient(_ => new OllamaApiClient(
     new Uri(builder.Configuration["Ollama:Url"] ?? "http://localhost:11434"),
     builder.Configuration["Ollama:Model"] ?? "llama3.2"));
 
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_ =>
+    new OllamaApiClient(new Uri(builder.Configuration["Ollama:Url"] ?? "http://localhost:11434"),
+        builder.Configuration["Ollama:EmbeddingModel"] ?? "embeddinggemma"));
+builder.Services.AddSingleton<DocumentIndex>();
+
 builder.Services.AddMcpServer()
     .WithHttpTransport()
     .WithToolsFromAssembly();
@@ -46,6 +51,9 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
     db.Database.Migrate();
     LibrarySeed.Seed(db);
+    var index = scope.ServiceProvider.GetRequiredService<DocumentIndex>();
+    var path = Path.Combine(app.Environment.ContentRootPath, "Docs", "regulament.md");
+    await index.BuildAsync(db, path);
 }
 
 if (app.Environment.IsDevelopment())
