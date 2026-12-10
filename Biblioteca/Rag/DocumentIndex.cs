@@ -22,20 +22,7 @@ public class DocumentIndex
 
     public async Task BuildAsync(LibraryContext db, string regulamentPath, CancellationToken ct = default)
     {
-        await _collection.EnsureCollectionExistsAsync(ct);
-
-        var parts = Chunker.Split(await File.ReadAllTextAsync(regulamentPath, ct), _chunkMode);
-        for (int i = 0; i < parts.Count; i++)
-        {
-            await _collection.UpsertAsync(new DocumentChunk
-            {
-                Id = $"regulament-{i + 1:00}",
-                Source = "regulament",
-                Title = parts[i].Title,
-                Text = parts[i].Text,
-                Embedding = parts[i].Text
-            }, ct);
-        }
+        var partCount = await BuildRegulationAsync(regulamentPath, ct);
 
         var books = await db.Book.AsNoTracking()
             .Where(b => b.Description != null)
@@ -60,9 +47,29 @@ public class DocumentIndex
             }, ct);
         }
 
-        Count = parts.Count + books.Count;
+        Count = partCount + books.Count;
         _log.LogInformation("RAG: {Parts} fragmente din regulament ({Mode}) + {Books} cărți indexate.",
-            parts.Count, _chunkMode, books.Count);
+            partCount, _chunkMode, books.Count);
+    }
+
+    public async Task<int> BuildRegulationAsync(string regulamentPath, CancellationToken ct = default)
+    {
+        await _collection.EnsureCollectionExistsAsync(ct);
+
+        var parts = Chunker.Split(await File.ReadAllTextAsync(regulamentPath, ct), _chunkMode);
+        for (int i = 0; i < parts.Count; i++)
+        {
+            await _collection.UpsertAsync(new DocumentChunk
+            {
+                Id = $"regulament-{i + 1:00}",
+                Source = "regulament",
+                Title = parts[i].Title,
+                Text = parts[i].Text,
+                Embedding = parts[i].Text
+            }, ct);
+        }
+
+        return parts.Count;
     }
 
     public async Task<List<DocumentHit>> SearchAsync(string query, int top, string? source, CancellationToken ct = default)

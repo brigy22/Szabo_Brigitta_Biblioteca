@@ -10,7 +10,8 @@ using Microsoft.Extensions.AI;
 using OllamaSharp;
 using Scalar.AspNetCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var evaluateThresholds = args.FirstOrDefault() == "eval-thresholds";
+var builder = WebApplication.CreateBuilder(evaluateThresholds ? [] : args);
 
 var connectionString = builder.Configuration.GetConnectionString("LibraryContext")
     ?? throw new InvalidOperationException("Connection string 'LibraryContext' not found.");
@@ -46,6 +47,13 @@ builder.Services.AddMcpServer()
 
 var app = builder.Build();
 
+if (evaluateThresholds)
+{
+    Environment.ExitCode = await AskThresholdEvaluation.RunAsync(
+        app.Services.GetRequiredService<DocumentIndex>(), app.Environment.ContentRootPath, args[1..]);
+    return;
+}
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
@@ -77,6 +85,7 @@ app.MapControllers();
 app.MapMcp("/mcp");
 app.MapGrpcService<RecommenderGrpcService>();
 app.MapLibraryApi();
+app.MapGet("/api/ask", RegulationAsk.GetAsync).WithTags("Regulament");
 app.MapGet("/api/v2/readers/{id:int}/recommendations", ReaderRecommendations.GetAsync)
     .WithTags("Recomandări");
 
